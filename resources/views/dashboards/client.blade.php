@@ -79,6 +79,7 @@
       <a href="{{ route('scheduling.index') }}" class="hidden md:inline-block font-mono text-xs tracking-wide border border-brass-dim dark:border-brass-dim-dark text-brass dark:text-brass-dark px-5 py-2.5 rounded hover:bg-brass dark:hover:bg-brass-dark hover:text-white dark:hover:text-surface-dark whitespace-nowrap">
         Agendar horário
       </a>
+      <a href="{{ route('client.schedulings.index') }}" class="hidden md:inline-block font-mono text-xs tracking-wide text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark whitespace-nowrap">Meus agendamentos</a>
 
       <button id="themeToggle" type="button" aria-label="Alternar tema claro/escuro"
         class="w-9 h-9 rounded border border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:border-brass-dim hover:text-brass dark:hover:text-brass-dark">
@@ -110,6 +111,7 @@
       <a href="#sobre" data-nav-link class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Sobre nós</a>
       <a href="#servicos" data-nav-link class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Serviços</a>
       <a href="#contato" data-nav-link class="py-3 text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Contatos</a>
+      <a href="{{ route('client.schedulings.index') }}" class="py-3 border-t border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Meus agendamentos</a>
       <a href="#agende-ja" class="mt-3 text-center font-mono text-xs tracking-wide bg-brass dark:bg-brass-dark text-white dark:text-surface-dark px-5 py-3 rounded">Agendar horário</a>
       <form method="POST" action="{{ route('logout') }}" class="mt-2">
         @csrf

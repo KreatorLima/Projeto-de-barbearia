@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Scheduling;
 use App\Models\Barber;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SchedulingController extends Controller
 {
@@ -28,24 +29,26 @@ class SchedulingController extends Controller
         return view('scheduling.agendamento', compact('agendamentos', 'barbeiros', 'reservas'));
     }
 
+    public function myAppointments(Request $request)
+    {
+        $agendamentos = Scheduling::where('user_id', $request->user()->id)
+            ->orderBy('date')->orderBy('time')->get();
+        $barbeiros = $this->barberNames();
+
+        return view('scheduling.meus-agendamentos', compact('agendamentos', 'barbeiros'));
+    }
+
     // Salva o agendamento no Banco de Dados
     public function store(Request $request)
     {
-        $barbeirosDisponiveis = Barber::query()
-            ->where('ativo', true)
-            ->whereHas('user', fn ($query) => $query->where('role', 'manager'))
-            ->with('user:id,name')
-            ->get()
-            ->pluck('user.name')
-            ->push('Sem preferência')
-            ->all();
+        $barbeirosDisponiveis = $this->barberNames();
 
         // 1. Validação dos campos
         $request->validate([
-            'service' => 'required|string',
+            'service' => ['required', 'string', Rule::in($this->services())],
             'barber'  => ['required', 'string', Rule::in($barbeirosDisponiveis)],
-            'date'    => 'required|date',
-            'time'    => 'required',
+            'date'    => 'required|date|after_or_equal:today',
+            'time'    => 'required|date_format:H:i',
             'name'    => 'required|string|max:255',
             'phone'   => 'required|string',
             'notes'   => 'nullable|string',
@@ -82,17 +85,77 @@ class SchedulingController extends Controller
         $precoFinal = $precos[$request->service] ?? 50.00;
 
         Scheduling::create([
+            'user_id' => $request->user()->id,
             'service' => $request->service,
             'barber'  => $request->barber,
             'date'    => $request->date,
             'time'    => $request->time,
-            'name'    => $request->name,
+            'name'    => $request->user()->name,
             'phone'   => $request->phone,
             'notes'   => $request->notes,
             'price'   => $precoFinal,
         ]);
 
         return redirect()->back()->with('success', 'Agendamento realizado com sucesso!');
+    }
+
+    public function update(Request $request, Scheduling $scheduling)
+    {
+        abort_unless($scheduling->user_id === $request->user()->id, 404);
+
+        $validated = $request->validate([
+            'service' => ['required', 'string', Rule::in($this->services())],
+            'barber' => ['required', 'string', Rule::in($this->barberNames())],
+            'date' => ['required', 'date', 'after_or_equal:today'],
+            'time' => ['required', 'date_format:H:i'],
+            'phone' => ['required', 'string', 'max:30'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $conflito = Scheduling::where('id', '!=', $scheduling->id)
+            ->where('date', $validated['date'])
+            ->where('time', $validated['time'])
+            ->where(function ($query) use ($validated) {
+                if ($validated['barber'] === 'Sem preferência') {
+                    $query->whereNotNull('barber');
+                } else {
+                    $query->where('barber', $validated['barber'])->orWhere('barber', 'Sem preferência');
+                }
+            })->exists();
+
+        if ($conflito) {
+            throw ValidationException::withMessages(['time' => 'Esse horário já está ocupado para o barbeiro selecionado.']);
+        }
+
+        $prices = ['Corte tradicional' => 45, 'Corte + Barba' => 75, 'Pigmentação de barba' => 60,
+            'Relaxamento' => 90, 'Barba desenhada' => 40, 'Sobrancelha' => 20, 'Corte infantil' => 35, 'Platinado' => 120];
+
+        $scheduling->update($validated + [
+            'name' => $request->user()->name,
+            'price' => $prices[$validated['service']],
+        ]);
+
+        return back()->with('success', 'Agendamento atualizado com sucesso.');
+    }
+
+    public function destroy(Request $request, Scheduling $scheduling)
+    {
+        abort_unless($scheduling->user_id === $request->user()->id, 404);
+        $scheduling->delete();
+
+        return back()->with('success', 'Agendamento excluído com sucesso.');
+    }
+
+    private function barberNames(): array
+    {
+        return Barber::query()->where('ativo', true)
+            ->whereHas('user', fn ($query) => $query->where('role', 'manager'))
+            ->with('user:id,name')->get()->pluck('user.name')->push('Sem preferência')->all();
+    }
+
+    private function services(): array
+    {
+        return ['Corte tradicional', 'Corte + Barba', 'Pigmentação de barba', 'Relaxamento', 'Barba desenhada', 'Sobrancelha', 'Corte infantil', 'Platinado'];
     }
 
     // Painel do Barbeiro (Manager)

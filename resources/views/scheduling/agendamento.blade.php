@@ -82,6 +82,7 @@
       <a href="{{ route('dashboard') }}#servicos" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Serviços</a>
       <a href="{{ route('dashboard') }}#contato" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Contatos</a>
       <a href="{{ route('scheduling.index') }}" class="nav-link text-brass dark:text-brass-dark">Agendar já</a>
+      @auth @if(auth()->user()->role === 'client')<a href="{{ route('client.schedulings.index') }}" class="nav-link hover:text-brass dark:hover:text-brass-dark">Meus agendamentos</a>@endif @endauth
     </div>
     <div class="flex items-center gap-2">
       <button id="themeToggle" type="button" aria-label="Alternar tema claro/escuro"
@@ -138,8 +139,17 @@
 <section class="py-16">
   <div class="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-[1fr_360px] gap-8 lg:gap-12 items-start">
 
+    @guest
+      <div class="lg:col-span-2 rounded-lg border border-brass-dim dark:border-brass-dim-dark bg-card dark:bg-card-dark p-5 text-sm">
+        Para salvar o agendamento na sua lista e poder editar ou excluir depois, entre na sua conta ou crie uma conta antes de marcar.
+        <a href="{{ route('login') }}" class="ml-1 text-brass dark:text-brass-dark underline">Entrar</a>
+        <a href="{{ route('register') }}" class="ml-2 text-brass dark:text-brass-dark underline">Criar conta</a>
+      </div>
+    @endguest
+
     <form id="bookingForm" action="{{ route('agendamentos.store') }}" method="POST" class="space-y-14">
       @csrf
+      @guest<fieldset disabled class="contents">@endguest
       
       <input type="hidden" name="date" id="input_selected_date">
       <input type="hidden" name="time" id="input_selected_time">
@@ -180,7 +190,7 @@
           </div>
 
           <div class="pick-card">
-            <input type="radio" name="service" id="svc-3" value="Corte + barba" data-price="75" class="peer hidden" checked>
+            <input type="radio" name="service" id="svc-3" value="Corte + Barba" data-price="75" class="peer hidden" checked>
             <label for="svc-3" class="relative flex items-center justify-between gap-3 border border-line dark:border-line-dark rounded-lg px-4 py-3.5 cursor-pointer transition-all duration-150 hover:border-brass-dim">
               <span>
                 <span class="block text-sm font-medium">Corte + barba</span>
@@ -393,7 +403,7 @@
         <div class="grid sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
             <label for="clientName" class="block text-[13px] text-ink-dim dark:text-ink-dim-dark mb-1.5">Nome completo</label>
-            <input type="text" id="clientName" name="name" required placeholder="Como podemos te chamar"
+            <input type="text" id="clientName" name="name" required value="{{ auth()->user()->name ?? old('name') }}" placeholder="Como podemos te chamar"
               class="w-full bg-transparent border border-line dark:border-line-dark rounded-lg px-4 py-3 text-sm outline-none focus:border-brass dark:focus:border-brass-dark transition-colors">
           </div>
           <div class="sm:col-span-2">
@@ -409,6 +419,7 @@
         </div>
       </div>
 
+      @guest</fieldset>@endguest
     </form>
 
     <aside data-reveal class="lg:sticky lg:top-[100px]">
