@@ -4,14 +4,29 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleAuthController extends Controller
 {
-    public function redirect()
+    public function redirect(Request $request)
     {
+        $callbackHost = parse_url((string) config('services.google.redirect'), PHP_URL_HOST);
+
+        // O cookie da sessão OAuth precisa usar o mesmo host do callback do Google.
+        if ($callbackHost && strcasecmp($request->getHost(), $callbackHost) !== 0) {
+            $callback = parse_url((string) config('services.google.redirect'));
+            $origin = ($callback['scheme'] ?? 'https').'://'.$callbackHost;
+
+            if (isset($callback['port'])) {
+                $origin .= ':'.$callback['port'];
+            }
+
+            return redirect()->away($origin.$request->getRequestUri());
+        }
+
         return Socialite::driver('google')->redirect();
     }
 
