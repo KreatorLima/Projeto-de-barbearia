@@ -167,6 +167,62 @@
   </section>
 
   <section data-reveal>
+    <div class="mb-6">
+      <span class="font-mono text-xs tracking-[0.14em] uppercase text-brass dark:text-brass-dark">Disponibilidade</span>
+      <h2 class="text-xl font-semibold mt-1.5">Bloquear horário</h2>
+      <p class="text-sm text-ink-dim dark:text-ink-dim-dark mt-1">Marque um horário ou o dia inteiro como indisponível para novos agendamentos.</p>
+    </div>
+
+    @if(session('success'))
+      <div role="status" class="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{{ session('success') }}</div>
+    @endif
+    @if($errors->any())
+      <div role="alert" class="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{{ $errors->first() }}</div>
+    @endif
+
+    <div class="grid lg:grid-cols-[0.9fr_1.1fr] gap-6">
+      <form method="POST" action="{{ route('manager.unavailabilities.store') }}" class="bg-card dark:bg-card-dark border border-line dark:border-line-dark rounded-xl p-5 space-y-4">
+        @csrf
+        <label class="block text-sm">Data
+          <input type="date" name="date" min="{{ today()->toDateString() }}" value="{{ old('date', today()->toDateString()) }}" required class="mt-1.5 block w-full rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark px-3 py-2.5 text-ink dark:text-ink-dark">
+        </label>
+        <label class="block text-sm">Horário
+          <select id="unavailableTime" name="time" required class="mt-1.5 block w-full rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark px-3 py-2.5 text-ink dark:text-ink-dark">
+            @foreach(['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'] as $hora)
+              <option value="{{ $hora }}" @selected(old('time') === $hora)>{{ $hora }}</option>
+            @endforeach
+          </select>
+        </label>
+        <label class="flex items-center gap-2 text-sm"><input id="unavailableAllDay" type="checkbox" name="all_day" value="1" @checked(old('all_day')) class="rounded border-line text-brass focus:ring-brass">Bloquear o dia inteiro</label>
+        <label class="block text-sm">Motivo <span class="text-ink-dim dark:text-ink-dim-dark">(opcional)</span>
+          <input type="text" name="reason" maxlength="255" value="{{ old('reason') }}" placeholder="Ex.: imprevisto pessoal" class="mt-1.5 block w-full rounded-lg border border-line dark:border-line-dark bg-surface dark:bg-surface-dark px-3 py-2.5 text-ink dark:text-ink-dark placeholder:text-ink-dim dark:placeholder:text-ink-dim-dark">
+        </label>
+        <button class="rounded bg-brass dark:bg-brass-dark px-4 py-2.5 text-sm font-medium text-white dark:text-surface-dark hover:opacity-90">Salvar indisponibilidade</button>
+      </form>
+
+      <div class="bg-card dark:bg-card-dark border border-line dark:border-line-dark rounded-xl p-5">
+        <h3 class="font-medium mb-4">Bloqueios futuros</h3>
+        <div class="divide-y divide-line dark:divide-line-dark">
+          @forelse($indisponibilidades as $indisponibilidade)
+            <div class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+              <div class="min-w-0">
+                <p class="text-sm font-medium">{{ \Illuminate\Support\Carbon::parse($indisponibilidade->date)->format('d/m/Y') }} · {{ $indisponibilidade->time ? substr($indisponibilidade->time, 0, 5) : 'Dia inteiro' }}</p>
+                @if($indisponibilidade->reason)<p class="text-xs text-ink-dim dark:text-ink-dim-dark mt-1">{{ $indisponibilidade->reason }}</p>@endif
+              </div>
+              <form method="POST" action="{{ route('manager.unavailabilities.destroy', $indisponibilidade) }}" onsubmit="return confirm('Remover este bloqueio?')">
+                @csrf @method('DELETE')
+                <button class="shrink-0 text-xs text-red-600 dark:text-red-400 hover:underline">Remover</button>
+              </form>
+            </div>
+          @empty
+            <p class="text-sm text-ink-dim dark:text-ink-dim-dark">Nenhum bloqueio futuro.</p>
+          @endforelse
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-reveal>
     <div class="flex items-baseline justify-between gap-3 mb-6 flex-wrap">
       <h2 class="text-xl font-semibold">
         Agenda de hoje 
@@ -331,6 +387,17 @@
       var menuIcon = document.getElementById('menuIcon');
       if (menuIcon) menuIcon.className = isOpen ? 'ti ti-menu-2' : 'ti ti-x';
     });
+  }
+
+  var unavailableAllDay = document.getElementById('unavailableAllDay');
+  var unavailableTime = document.getElementById('unavailableTime');
+  if (unavailableAllDay && unavailableTime) {
+    var updateUnavailableTime = function(){
+      unavailableTime.disabled = unavailableAllDay.checked;
+      unavailableTime.required = !unavailableAllDay.checked;
+    };
+    unavailableAllDay.addEventListener('change', updateUnavailableTime);
+    updateUnavailableTime();
   }
 
   // Animações data-reveal

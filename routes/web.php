@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SchedulingController;
+use App\Http\Controllers\BarberUnavailabilityController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 
 Route::get('/', function () {
@@ -31,6 +32,8 @@ Route::middleware(['auth', 'last.activity'])->group(function () {
     // Dashboard do Gerente
     Route::middleware(['role:manager'])->group(function () {
         Route::get('/manager/dashboard', [DashboardController::class, 'managerIndex'])->name('manager.dashboard');
+        Route::post('/manager/indisponibilidades', [BarberUnavailabilityController::class, 'store'])->name('manager.unavailabilities.store');
+        Route::delete('/manager/indisponibilidades/{unavailability}', [BarberUnavailabilityController::class, 'destroy'])->name('manager.unavailabilities.destroy');
     });
 
     // Dashboard e Ações do Admin

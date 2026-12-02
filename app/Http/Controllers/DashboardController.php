@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Scheduling;
+use App\Models\BarberUnavailability;
 use App\Models\User;
 use App\Models\Setting;
 use App\Models\Barber;
@@ -41,12 +42,18 @@ class DashboardController extends Controller
 
     public function managerIndex()
     {
+        $user = auth()->user();
         $agendamentos = Scheduling::where('barber', auth()->user()->name)
             ->whereDate('date', today())
             ->orderBy('time')
             ->get();
 
-        return view('dashboards.manager', compact('agendamentos'));
+        $indisponibilidades = BarberUnavailability::where('user_id', $user->id)
+            ->whereDate('date', '>=', today())
+            ->orderBy('date')->orderBy('time')
+            ->get();
+
+        return view('dashboards.manager', compact('agendamentos', 'indisponibilidades'));
     }
 
     public function adminIndex()

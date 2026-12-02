@@ -327,7 +327,7 @@
           <span class="font-mono text-[13px] text-brass dark:text-brass-dark">03</span>
           <h2 class="text-xl font-semibold">Escolha o dia e o horário</h2>
         </div>
-        <p class="text-[13px] text-ink-dim dark:text-ink-dim-dark mb-5">Toque em um horário livre na tabela. Células em cinza já estão ocupadas.</p>
+        <p class="text-[13px] text-ink-dim dark:text-ink-dim-dark mb-5">Toque em um horário livre na tabela. Células em cinza estão ocupadas ou indisponíveis.</p>
 
         <div class="border border-line dark:border-line-dark rounded-xl p-4 overflow-x-auto bg-white dark:bg-surface-dark" id="slotsTable">
           <table class="w-full border-collapse">
@@ -556,17 +556,21 @@
     }
   }
 
-  function horarioOcupado(button){
-    var reservasNoHorario = RESERVAS.filter(function(reserva){
-      return reserva.date === button.dataset.dbDate && reserva.time === button.dataset.time;
+  function reservasNoHorario(button){
+    return RESERVAS.filter(function(reserva){
+      return reserva.date === button.dataset.dbDate && (reserva.all_day || reserva.time === button.dataset.time);
     });
+  }
 
-    if (state.barber === 'Sem preferência'){
-      return reservasNoHorario.length > 0;
-    }
+  function horarioOcupado(reservas){
+    return reservas.some(function(reserva){
+      return !reserva.blocked && (state.barber === 'Sem preferência' || reserva.barber === state.barber || reserva.barber === 'Sem preferência');
+    });
+  }
 
-    return reservasNoHorario.some(function(reserva){
-      return reserva.barber === state.barber || reserva.barber === 'Sem preferência';
+  function horarioIndisponivel(reservas){
+    return reservas.some(function(reserva){
+      return reserva.blocked && (state.barber === 'Sem preferência' || reserva.barber === state.barber);
     });
   }
 
@@ -576,13 +580,16 @@
     var selecaoFoiOcupada = false;
 
     document.querySelectorAll('[data-slot]').forEach(function(button){
-      var ocupado = horarioOcupado(button);
+      var reservas = reservasNoHorario(button);
+      var indisponivel = horarioIndisponivel(reservas);
+      var ocupado = horarioOcupado(reservas);
+      var bloqueado = indisponivel || ocupado;
       var selecionado = state.day === button.dataset.day && state.time === button.dataset.time;
 
-      button.disabled = ocupado;
-      button.textContent = ocupado ? 'Ocupado' : button.dataset.time;
+      button.disabled = bloqueado;
+      button.textContent = indisponivel ? 'Indisponível' : ocupado ? 'Ocupado' : button.dataset.time;
 
-      if (ocupado){
+      if (bloqueado){
         button.classList.remove.apply(button.classList, classesSelecionadas);
         button.classList.remove('hover:border-brass-dim', 'hover:text-brass', 'dark:hover:text-brass-dark', 'hover:-translate-y-0.5', 'active:translate-y-0');
         button.classList.add.apply(button.classList, classesOcupadas);

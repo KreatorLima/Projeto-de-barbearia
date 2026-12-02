@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Scheduling;
 use App\Models\Barber;
+use App\Models\BarberUnavailability;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -19,7 +20,20 @@ class SchedulingController extends Controller
             'date' => (string) $agendamento->date,
             'time' => substr((string) $agendamento->time, 0, 5),
             'barber' => $agendamento->barber,
+            'all_day' => false,
+            'blocked' => false,
         ])->values();
+        $bloqueios = BarberUnavailability::with('user:id,name')
+            ->whereBetween('date', [today()->toDateString(), today()->addDays(5)->toDateString()])
+            ->get()
+            ->map(fn (BarberUnavailability $bloqueio) => [
+                'date' => (string) $bloqueio->date,
+                'time' => $bloqueio->time ? substr((string) $bloqueio->time, 0, 5) : null,
+                'barber' => $bloqueio->user->name,
+                'all_day' => $bloqueio->time === null,
+                'blocked' => true,
+            ]);
+        $reservas = $reservas->concat($bloqueios)->values();
         $barbeiros = Barber::with('user')
             ->where('ativo', true)
             ->whereHas('user', fn ($query) => $query->where('role', 'manager'))
@@ -67,6 +81,12 @@ class SchedulingController extends Controller
         if ($conflito) {
             return back()
                 ->withErrors(['time' => 'Esse horário já está ocupado para o barbeiro selecionado.'])
+                ->withInput();
+        }
+
+        if ($this->isUnavailable($request->date, $request->time, $request->barber)) {
+            return back()
+                ->withErrors(['time' => 'O barbeiro selecionado não está disponível nesse dia e horário.'])
                 ->withInput();
         }
 
@@ -127,6 +147,10 @@ class SchedulingController extends Controller
             throw ValidationException::withMessages(['time' => 'Esse horário já está ocupado para o barbeiro selecionado.']);
         }
 
+        if ($this->isUnavailable($validated['date'], $validated['time'], $validated['barber'])) {
+            throw ValidationException::withMessages(['time' => 'O barbeiro selecionado não está disponível nesse dia e horário.']);
+        }
+
         $prices = ['Corte tradicional' => 45, 'Corte + Barba' => 75, 'Pigmentação de barba' => 60,
             'Relaxamento' => 90, 'Barba desenhada' => 40, 'Sobrancelha' => 20, 'Corte infantil' => 35, 'Platinado' => 120];
 
@@ -156,6 +180,20 @@ class SchedulingController extends Controller
     private function services(): array
     {
         return ['Corte tradicional', 'Corte + Barba', 'Pigmentação de barba', 'Relaxamento', 'Barba desenhada', 'Sobrancelha', 'Corte infantil', 'Platinado'];
+    }
+
+    private function isUnavailable(string $date, string $time, string $barber): bool
+    {
+        $query = BarberUnavailability::whereDate('date', $date)
+            ->where(fn ($query) => $query->whereNull('time')->orWhere('time', $time));
+
+        if ($barber !== 'Sem preferência') {
+            $query->whereHas('user', fn ($userQuery) => $userQuery
+                ->where('name', $barber)
+                ->where('role', 'manager'));
+        }
+
+        return $query->exists();
     }
 
     // Painel do Barbeiro (Manager)
