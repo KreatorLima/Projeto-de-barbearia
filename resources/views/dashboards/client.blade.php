@@ -79,14 +79,15 @@
       <a href="{{ route('scheduling.index') }}" class="hidden md:inline-block font-mono text-xs tracking-wide border border-brass-dim dark:border-brass-dim-dark text-brass dark:text-brass-dark px-5 py-2.5 rounded hover:bg-brass dark:hover:bg-brass-dark hover:text-white dark:hover:text-surface-dark whitespace-nowrap">
         Agendar horário
       </a>
-      <a href="{{ route('client.schedulings.index') }}" class="hidden md:inline-block font-mono text-xs tracking-wide text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark whitespace-nowrap">Meus agendamentos</a>
+      @auth<a href="{{ route('client.schedulings.index') }}" class="hidden md:inline-block font-mono text-xs tracking-wide text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark whitespace-nowrap">Meus agendamentos</a>@endauth
+      @guest<a href="{{ route('login') }}" class="hidden md:inline-block font-mono text-xs tracking-wide text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark whitespace-nowrap">Entrar</a>@endguest
 
       <button id="themeToggle" type="button" aria-label="Alternar tema claro/escuro"
         class="w-9 h-9 rounded border border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:border-brass-dim hover:text-brass dark:hover:text-brass-dark">
         ◐
       </button>
 
-      <form method="POST" action="{{ route('logout') }}" class="inline">
+      @auth<form method="POST" action="{{ route('logout') }}" class="inline">
         @csrf
         <button type="submit" aria-label="Sair da conta" class="hidden md:flex w-9 h-9 rounded border border-red-500/30 text-red-500 dark:text-red-400 hover:bg-red-500 hover:text-white dark:hover:text-white transition-colors items-center justify-center">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -95,7 +96,7 @@
             <path d="M18 15l3 -3" />
           </svg>
         </button>
-      </form>
+      </form>@endauth
       
       <button id="menuToggle" type="button" aria-label="Abrir menu" aria-expanded="false"
         class="md:hidden w-9 h-9 rounded border border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:border-brass-dim hover:text-brass dark:hover:text-brass-dark flex items-center justify-center">
@@ -111,12 +112,13 @@
       <a href="#sobre" data-nav-link class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Sobre nós</a>
       <a href="#servicos" data-nav-link class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Serviços</a>
       <a href="#contato" data-nav-link class="py-3 text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Contatos</a>
-      <a href="{{ route('client.schedulings.index') }}" class="py-3 border-t border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Meus agendamentos</a>
+      @guest<a href="{{ route('login') }}" class="py-3 border-t border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Entrar</a>@endguest
+      @auth<a href="{{ route('client.schedulings.index') }}" class="py-3 border-t border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Meus agendamentos</a>@endauth
       <a href="#agende-ja" class="mt-3 text-center font-mono text-xs tracking-wide bg-brass dark:bg-brass-dark text-white dark:text-surface-dark px-5 py-3 rounded">Agendar horário</a>
-      <form method="POST" action="{{ route('logout') }}" class="mt-2">
+      @auth<form method="POST" action="{{ route('logout') }}" class="mt-2">
         @csrf
         <button type="submit" class="w-full rounded border border-red-500/30 px-4 py-3 text-left font-mono text-xs tracking-wide text-red-500 dark:text-red-400 hover:bg-red-500 hover:text-white transition-colors">Sair da conta</button>
-      </form>
+      </form>@endauth
     </div>
   </div>
 </header>

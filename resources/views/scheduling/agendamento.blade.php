@@ -74,13 +74,13 @@
 
 <header class="sticky top-0 z-50 border-b border-line dark:border-line-dark bg-surface/90 dark:bg-surface-dark/90 backdrop-blur">
   <nav class="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 h-[76px] flex items-center justify-between">
-    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 font-display text-xl tracking-wide hover:opacity-80 transition-opacity">
+    <a href="{{ route('home') }}" class="flex items-center gap-2.5 font-display text-xl tracking-wide hover:opacity-80 transition-opacity">
       <img src="/img/logo.png" alt="Alameda Barbearia" class="h-14 w-14 invert dark:invert-0" />
     </a>
     <div class="hidden md:flex gap-8 text-sm text-ink-dim dark:text-ink-dim-dark">
-      <a href="{{ route('dashboard') }}" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Sobre nós</a>
-      <a href="{{ route('dashboard') }}#servicos" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Serviços</a>
-      <a href="{{ route('dashboard') }}#contato" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Contatos</a>
+      <a href="{{ route('home') }}#sobre" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Sobre nós</a>
+      <a href="{{ route('home') }}#servicos" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Serviços</a>
+      <a href="{{ route('home') }}#contato" class="nav-link hover:text-brass dark:hover:text-brass-dark transition-colors">Contatos</a>
       <a href="{{ route('scheduling.index') }}" class="nav-link text-brass dark:text-brass-dark">Agendar já</a>
       @auth @if(auth()->user()->role === 'client')<a href="{{ route('client.schedulings.index') }}" class="nav-link hover:text-brass dark:hover:text-brass-dark">Meus agendamentos</a>@endif @endauth
     </div>
@@ -110,9 +110,9 @@
 
   <div id="mobileMenu" class="md:hidden overflow-hidden max-h-0 transition-[max-height] duration-300 ease-in-out bg-surface dark:bg-surface-dark">
     <div class="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-1 text-sm">
-      <a href="{{ route('dashboard') }}" class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Painel</a>
-      <a href="{{ route('dashboard') }}#servicos" class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Serviços</a>
-      <a href="{{ route('dashboard') }}#contato" class="py-3 text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Contatos</a>
+      <a href="{{ route('home') }}" class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Início</a>
+      <a href="{{ route('home') }}#servicos" class="py-3 border-b border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Serviços</a>
+      <a href="{{ route('home') }}#contato" class="py-3 text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark">Contatos</a>
       @guest
         <a href="{{ route('login') }}" class="mt-3 text-center font-mono text-xs tracking-wide bg-brass dark:bg-brass-dark text-white dark:text-surface-dark px-5 py-3 rounded">Entrar</a>
       @endguest

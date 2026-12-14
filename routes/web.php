@@ -7,9 +7,7 @@ use App\Http\Controllers\SchedulingController;
 use App\Http\Controllers\BarberUnavailabilityController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 
-Route::get('/', function () {
-    return view('index');
-});
+Route::get('/', [DashboardController::class, 'landing'])->name('home');
 
 Route::get('/dashboard', [DashboardController::class, 'redirect'])
     ->middleware(['auth', 'verified'])
@@ -23,6 +21,7 @@ Route::middleware(['auth', 'last.activity'])->group(function () {
     // Dashboard do Cliente
     Route::middleware(['role:client'])->group(function () {
         Route::get('/client/dashboard', [DashboardController::class, 'clientIndex'])->name('client.dashboard');
+        Route::get('/agendamento', [SchedulingController::class, 'index'])->name('scheduling.index');
         Route::get('/client/agendamentos', [SchedulingController::class, 'myAppointments'])->name('client.schedulings.index');
         Route::put('/client/agendamentos/{scheduling}', [SchedulingController::class, 'update'])->name('client.schedulings.update');
         Route::delete('/client/agendamentos/{scheduling}', [SchedulingController::class, 'destroy'])->name('client.schedulings.destroy');
@@ -51,7 +50,6 @@ Route::middleware(['auth', 'last.activity'])->group(function () {
 });
 
 // Agendamentos
-Route::get('/agendamento', [SchedulingController::class, 'index'])->name('scheduling.index');
 Route::post('/agendamentos/{id}/status', [SchedulingController::class, 'updateStatus'])
     ->name('scheduling.updateStatus');
 

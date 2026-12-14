@@ -14,6 +14,11 @@ use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
+    public function landing()
+    {
+        return view('dashboards.client', ['barbeiros' => collect()]);
+    }
+
     // Rota centralizada para onde o login aponta junto com a atualização do last_activity
     public function redirect(Request $request)
     {
