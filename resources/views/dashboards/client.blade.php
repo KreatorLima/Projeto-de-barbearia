@@ -32,6 +32,33 @@
     transition: width 0.25s ease;
   }
   .nav-link:hover::after, .nav-link.text-brass::after { width: 100%; }
+
+  .floating-social-links {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .floating-social-link {
+    width: 3rem;
+    height: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: white;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.22);
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+  .floating-social-link:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 7px 16px rgb(0 0 0 / 0.28); }
+  .floating-social-link:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+  .floating-social-link--instagram { background: radial-gradient(circle at 30% 110%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+  .floating-social-link--whatsapp { background: #25d366; }
+  .floating-social-link svg { width: 1.7rem; height: 1.7rem; }
+  @media (prefers-reduced-motion: reduce) { .floating-social-link { transition: none; } }
 </style>
 <script>
   tailwind.config = {
@@ -80,7 +107,7 @@
         Agendar horário
       </a>
       @auth<a href="{{ route('client.schedulings.index') }}" class="hidden md:inline-block font-mono text-xs tracking-wide text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark whitespace-nowrap">Meus agendamentos</a>@endauth
-      @guest<a href="{{ route('login') }}" class="hidden md:inline-block font-mono text-xs tracking-wide text-ink-dim dark:text-ink-dim-dark hover:text-brass dark:hover:text-brass-dark whitespace-nowrap">Entrar</a>@endguest
+      @guest<a href="{{ route('login') }}" class="hidden md:inline-block font-mono text-xs tracking-wide border border-brass-dim dark:border-brass-dim-dark text-brass dark:text-brass-dark px-5 py-2.5 rounded hover:bg-brass dark:hover:bg-brass-dark hover:text-white dark:hover:text-surface-dark whitespace-nowrap">Entrar</a>@endguest
 
       <button id="themeToggle" type="button" aria-label="Alternar tema claro/escuro"
         class="w-9 h-9 rounded border border-line dark:border-line-dark text-ink-dim dark:text-ink-dim-dark hover:border-brass-dim hover:text-brass dark:hover:text-brass-dark">
@@ -367,6 +394,26 @@
     <span>© 2026 Barber shop</span>
   </div>
 </footer>
+
+@if (request()->routeIs('home'))
+<nav class="floating-social-links" aria-label="Redes sociais da barbearia">
+  <a href="https://www.instagram.com/rene.ryan23/" target="_blank" rel="noopener noreferrer"
+     class="floating-social-link floating-social-link--instagram" aria-label="Acessar o Instagram @rene.ryan23" title="Instagram">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3.25" y="3.25" width="17.5" height="17.5" rx="5.25" stroke="currentColor" stroke-width="2"/>
+      <circle cx="12" cy="12" r="4.1" stroke="currentColor" stroke-width="2"/>
+      <circle cx="17.65" cy="6.6" r="1.2" fill="currentColor"/>
+    </svg>
+  </a>
+  <a href="https://wa.me/5515991145977" target="_blank" rel="noopener noreferrer"
+     class="floating-social-link floating-social-link--whatsapp" aria-label="Chamar o barbeiro no WhatsApp" title="WhatsApp">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20.2 11.7a8.1 8.1 0 0 1-12 7.1L4 20l1.2-4a8.1 8.1 0 1 1 15-4.3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M9 8.2c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.2.2-.2.4-.1.6.5 1 1.3 1.8 2.3 2.3.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.6.8c.3.1.4.3.4.5 0 .5-.3 1.2-.7 1.5-.5.4-1.2.6-1.9.5-1.1-.2-2.5-.8-3.8-2-1.6-1.4-2.6-3.1-2.8-4.2-.2-.8 0-1.4.3-1.9Z" fill="currentColor"/>
+    </svg>
+  </a>
+</nav>
+@endif
 
 <script>
   document.getElementById('themeToggle').addEventListener('click', function(){
