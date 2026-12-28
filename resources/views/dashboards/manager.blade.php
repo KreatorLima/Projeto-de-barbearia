@@ -265,11 +265,16 @@
                     </td>
 
                     <td class="px-4 py-3 whitespace-nowrap">
-                        @if(($item->status ?? 'Pendente') === 'Concluído' || ($item->status ?? '') === 'Confirmado')
+                        @if(($item->status ?? '') === 'Concluído')
                             <span class="inline-flex items-center gap-1 text-[11px] font-mono border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full px-2.5 py-1">
                                 <i class="ti ti-circle-check" style="font-size:12px"></i> Concluído
                             </span>
                         @else
+                            @if(($item->status ?? '') === 'Confirmado')
+                                <span class="inline-flex items-center gap-1 text-[11px] font-mono border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full px-2.5 py-1 mr-2">
+                                    <i class="ti ti-circle-check" style="font-size:12px"></i> Confirmado
+                                </span>
+                            @endif
                             <form method="POST" action="{{ route('scheduling.updateStatus', $item->id ?? 1) }}" class="inline">
                                 @csrf
                                 <input type="hidden" name="status" value="Concluído">

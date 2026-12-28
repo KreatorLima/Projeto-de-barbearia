@@ -41,4 +41,9 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL', 'http://localhost:8000').'/auth/google/callback'),
     ],
 
+    'n8n' => [
+        'booking_webhook_url' => env('N8N_BOOKING_WEBHOOK_URL'),
+        'confirmation_webhook_url' => env('N8N_CONFIRMATION_WEBHOOK_URL'),
+    ],
+
 ];

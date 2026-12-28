@@ -8,6 +8,9 @@ use App\Models\Barber;
 use App\Models\BarberUnavailability;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 
 class SchedulingController extends Controller
 {
@@ -104,7 +107,7 @@ class SchedulingController extends Controller
 
         $precoFinal = $precos[$request->service] ?? 50.00;
 
-        Scheduling::create([
+        $agendamento = Scheduling::create([
             'user_id' => $request->user()->id,
             'service' => $request->service,
             'barber'  => $request->barber,
@@ -116,7 +119,124 @@ class SchedulingController extends Controller
             'price'   => $precoFinal,
         ]);
 
+        $webhookUrl = config('services.n8n.booking_webhook_url');
+        if ($webhookUrl) {
+            try {
+                $barbeiroSelecionado = null;
+                if ($agendamento->barber !== 'Sem preferência') {
+                    $barbeiroSelecionado = Barber::with('user:id,name,email')
+                        ->where('ativo', true)
+                        ->whereHas('user', fn ($query) => $query
+                            ->where('name', $agendamento->barber)
+                            ->where('role', 'manager'))
+                        ->first();
+                }
+
+                $response = Http::timeout(5)->post($webhookUrl, [
+                    'appointment_id' => $agendamento->id,
+                    'name' => $request->user()->name,
+                    'email' => $request->user()->email,
+                    'phone' => $agendamento->phone,
+                    'service' => $agendamento->service,
+                    'barber' => $agendamento->barber,
+                    'barber_email' => $barbeiroSelecionado?->user?->email,
+                    'confirmation_url' => $barbeiroSelecionado
+                        ? URL::temporarySignedRoute(
+                            'scheduling.confirm',
+                            now()->addDay(),
+                            ['scheduling' => $agendamento->id]
+                        )
+                        : null,
+                    'date' => (string) $agendamento->date,
+                    'time' => substr((string) $agendamento->time, 0, 5),
+                ]);
+
+                if (!$response->successful()) {
+                    Log::warning('n8n booking webhook returned an unsuccessful response.', [
+                        'status' => $response->status(),
+                    ]);
+                }
+            } catch (\Throwable $exception) {
+                Log::warning('Could not notify the n8n booking webhook.', [
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
         return redirect()->back()->with('success', 'Agendamento realizado com sucesso!');
+    }
+
+    public function confirmByBarber(Request $request, Scheduling $scheduling)
+    {
+        if ($request->isMethod('get')) {
+            return view('scheduling.confirmar-agendamento', [
+                'scheduling' => $scheduling,
+                'state' => 'review',
+            ]);
+        }
+
+        if ($scheduling->status === 'Confirmado') {
+            return view('scheduling.confirmar-agendamento', [
+                'scheduling' => $scheduling,
+                'state' => 'already_confirmed',
+            ]);
+        }
+
+        if ($scheduling->status !== 'pending') {
+            return view('scheduling.confirmar-agendamento', [
+                'scheduling' => $scheduling,
+                'state' => 'unavailable',
+            ]);
+        }
+
+        $webhookUrl = config('services.n8n.confirmation_webhook_url');
+        if (!$webhookUrl) {
+            return view('scheduling.confirmar-agendamento', [
+                'scheduling' => $scheduling,
+                'state' => 'webhook_not_configured',
+            ]);
+        }
+
+        try {
+            $response = Http::timeout(5)->post($webhookUrl, [
+                'appointment_id' => $scheduling->id,
+                'name' => $scheduling->name,
+                'email' => $scheduling->user?->email,
+                'phone' => $scheduling->phone,
+                'service' => $scheduling->service,
+                'barber' => $scheduling->barber,
+                'date' => (string) $scheduling->date,
+                'time' => substr((string) $scheduling->time, 0, 5),
+            ]);
+
+            if (!$response->successful()) {
+                Log::warning('n8n confirmation webhook returned an unsuccessful response.', [
+                    'status' => $response->status(),
+                ]);
+
+                return view('scheduling.confirmar-agendamento', [
+                    'scheduling' => $scheduling,
+                    'state' => 'notification_failed',
+                ]);
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('Could not notify the n8n confirmation webhook.', [
+                'error' => $exception->getMessage(),
+            ]);
+
+            return view('scheduling.confirmar-agendamento', [
+                'scheduling' => $scheduling,
+                'state' => 'notification_failed',
+            ]);
+        }
+
+        $scheduling->status = 'Confirmado';
+        $scheduling->save();
+
+        return view('scheduling.confirmar-agendamento', [
+            'scheduling' => $scheduling,
+            'state' => 'confirmed',
+        ]);
     }
 
     public function update(Request $request, Scheduling $scheduling)

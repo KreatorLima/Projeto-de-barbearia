@@ -20,4 +20,9 @@ class Scheduling extends Model
         'phone',
         'notes',
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

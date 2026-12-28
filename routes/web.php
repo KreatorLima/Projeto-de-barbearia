@@ -50,6 +50,10 @@ Route::middleware(['auth', 'last.activity'])->group(function () {
 });
 
 // Agendamentos
+Route::match(['get', 'post'], '/agendamentos/{scheduling}/confirmar', [SchedulingController::class, 'confirmByBarber'])
+    ->middleware('signed')
+    ->name('scheduling.confirm');
+
 Route::post('/agendamentos/{id}/status', [SchedulingController::class, 'updateStatus'])
     ->name('scheduling.updateStatus');
 
