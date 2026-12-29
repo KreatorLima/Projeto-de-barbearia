@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,6 +22,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        VerifyEmail::toMailUsing(function ($notifiable, string $verificationUrl) {
+            $expiration = config('auth.verification.expire', 60);
+
+            return (new MailMessage)
+                ->subject('Confirme seu e-mail | Alameda Barbearia')
+                ->view('emails.auth.verify-email', [
+                    'user' => $notifiable,
+                    'verificationUrl' => $verificationUrl,
+                    'expiration' => $expiration,
+                ]);
+        });
+
         ResetPassword::toMailUsing(function ($notifiable, string $token) {
             $resetUrl = url(route('password.reset', [
                 'token' => $token,

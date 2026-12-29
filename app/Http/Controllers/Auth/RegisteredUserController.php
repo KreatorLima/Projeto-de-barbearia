@@ -9,9 +9,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class RegisteredUserController extends Controller
 {
@@ -42,10 +44,25 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        event(new Registered($user));
+        $verificationEmailFailed = false;
+
+        try {
+            event(new Registered($user));
+        } catch (Throwable $exception) {
+            $verificationEmailFailed = true;
+            Log::error('Could not send verification email after registration.', [
+                'user_id' => $user->getKey(),
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
+        }
 
         Auth::login($user);
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $redirect = redirect()->route('verification.notice');
+
+        return $verificationEmailFailed
+            ? $redirect->with('status', 'verification-link-failed')
+            : $redirect;
     }
 }

@@ -13,7 +13,7 @@ Route::get('/dashboard', [DashboardController::class, 'redirect'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard'); // Rota mudada para ir para a dashboard do user/superadmin/admin
 
-Route::middleware(['auth', 'last.activity'])->group(function () {
+Route::middleware(['auth', 'verified', 'last.activity'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

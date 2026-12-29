@@ -8,6 +8,7 @@ use App\Models\BarberUnavailability;
 use App\Models\User;
 use App\Models\Setting;
 use App\Models\Barber;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash; 
 use Illuminate\Support\Facades\Http;
@@ -206,6 +207,8 @@ class DashboardController extends Controller
 
             return $user;
         });
+
+        event(new Registered($user));
 
         $webhookUrl = config('services.n8n.barber_welcome_webhook_url');
         if ($webhookUrl) {
