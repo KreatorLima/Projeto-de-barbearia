@@ -10,6 +10,8 @@ use App\Models\Setting;
 use App\Models\Barber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash; 
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
@@ -184,7 +186,7 @@ class DashboardController extends Controller
         ]);
 
         // 2. Usar Transaction para garantir integridade
-        DB::transaction(function () use ($request) {
+        $user = DB::transaction(function () use ($request) {
 
             // Cadastra o usuário no sistema como 'manager' (Barbeiro)
             $user = User::create([
@@ -201,7 +203,33 @@ class DashboardController extends Controller
                 'especialidades' => $request->especialidades,
                 'ativo' => $request->has('ativo'),
             ]);
+
+            return $user;
         });
+
+        $webhookUrl = config('services.n8n.barber_welcome_webhook_url');
+        if ($webhookUrl) {
+            try {
+                $response = Http::timeout(5)->post($webhookUrl, [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'position' => $request->cargo,
+                    'whatsapp' => $request->whatsapp,
+                    'specialties' => $request->especialidades,
+                    'login_url' => route('login'),
+                ]);
+
+                if (!$response->successful()) {
+                    Log::warning('n8n barber welcome webhook returned an unsuccessful response.', [
+                        'status' => $response->status(),
+                    ]);
+                }
+            } catch (\Throwable $exception) {
+                Log::warning('Could not notify the n8n barber welcome webhook.', [
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
 
         return redirect()->back()->with('success', 'Barbeiro cadastrado com sucesso!');
     }

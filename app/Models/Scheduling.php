@@ -19,6 +19,8 @@ class Scheduling extends Model
         'name',
         'phone',
         'notes',
+        'reminder_sent_at',
+        'barber_reminder_sent_at',
     ];
 
     public function user()

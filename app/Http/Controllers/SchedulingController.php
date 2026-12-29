@@ -274,9 +274,15 @@ class SchedulingController extends Controller
         $prices = ['Corte tradicional' => 45, 'Corte + Barba' => 75, 'Pigmentação de barba' => 60,
             'Relaxamento' => 90, 'Barba desenhada' => 40, 'Sobrancelha' => 20, 'Corte infantil' => 35, 'Platinado' => 120];
 
+        $reminderRelevantChange = (string) $scheduling->date !== $validated['date']
+            || substr((string) $scheduling->time, 0, 5) !== $validated['time']
+            || $scheduling->barber !== $validated['barber'];
+
         $scheduling->update($validated + [
             'name' => $request->user()->name,
             'price' => $prices[$validated['service']],
+            'reminder_sent_at' => $reminderRelevantChange ? null : $scheduling->reminder_sent_at,
+            'barber_reminder_sent_at' => $reminderRelevantChange ? null : $scheduling->barber_reminder_sent_at,
         ]);
 
         return back()->with('success', 'Agendamento atualizado com sucesso.');
@@ -285,7 +291,47 @@ class SchedulingController extends Controller
     public function destroy(Request $request, Scheduling $scheduling)
     {
         abort_unless($scheduling->user_id === $request->user()->id, 404);
+
+        $clienteEmail = $request->user()->email;
+        $barbeiro = null;
+        if ($scheduling->barber !== 'Sem preferência') {
+            $barbeiro = Barber::with('user:id,name,email')
+                ->whereHas('user', fn ($query) => $query
+                    ->where('name', $scheduling->barber)
+                    ->where('role', 'manager'))
+                ->first();
+        }
+
+        $dadosCancelamento = [
+            'appointment_id' => $scheduling->id,
+            'name' => $scheduling->name,
+            'email' => $clienteEmail,
+            'phone' => $scheduling->phone,
+            'service' => $scheduling->service,
+            'barber' => $scheduling->barber,
+            'barber_email' => $barbeiro?->user?->email,
+            'date' => (string) $scheduling->date,
+            'time' => substr((string) $scheduling->time, 0, 5),
+        ];
+
         $scheduling->delete();
+
+        $webhookUrl = config('services.n8n.cancellation_webhook_url');
+        if ($webhookUrl && $barbeiro?->user?->email) {
+            try {
+                $response = Http::timeout(5)->post($webhookUrl, $dadosCancelamento);
+
+                if (!$response->successful()) {
+                    Log::warning('n8n cancellation webhook returned an unsuccessful response.', [
+                        'status' => $response->status(),
+                    ]);
+                }
+            } catch (\Throwable $exception) {
+                Log::warning('Could not notify the n8n cancellation webhook.', [
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
 
         return back()->with('success', 'Agendamento excluído com sucesso.');
     }

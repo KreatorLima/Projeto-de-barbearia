@@ -44,6 +44,10 @@ return [
     'n8n' => [
         'booking_webhook_url' => env('N8N_BOOKING_WEBHOOK_URL'),
         'confirmation_webhook_url' => env('N8N_CONFIRMATION_WEBHOOK_URL'),
+        'barber_welcome_webhook_url' => env('N8N_BARBER_WELCOME_WEBHOOK_URL'),
+        'cancellation_webhook_url' => env('N8N_CANCELLATION_WEBHOOK_URL'),
+        'reminder_webhook_url' => env('N8N_REMINDER_WEBHOOK_URL'),
+        'barber_digest_webhook_url' => env('N8N_BARBER_DIGEST_WEBHOOK_URL'),
     ],
 
 ];
